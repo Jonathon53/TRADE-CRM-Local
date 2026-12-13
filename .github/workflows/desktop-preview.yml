@@ -1,0 +1,99 @@
+name: Build manual desktop preview
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-preview
+  cancel-in-progress: false
+
+jobs:
+  package:
+    if: github.event.repository.private == false && github.repository == 'Jonathon53/TRADE-CRM-Local' && github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            command: pack:mac
+            extension: dmg
+            artifact: mac-arm64
+          - os: windows-2022
+            command: pack:win
+            extension: exe
+            artifact: windows-x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install exact direct dependencies
+        shell: bash
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --no-fund --no-audit
+          else
+            npm install --no-fund --no-audit
+          fi
+      - run: npm run check
+      - name: Build test installer
+        run: npm run ${{ matrix.command }}
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Stage one installer only
+        shell: bash
+        env:
+          ASSET_EXTENSION: ${{ matrix.extension }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          installers=(dist/TRADE-CRM-*."$ASSET_EXTENSION")
+          test "${#installers[@]}" -eq 1
+          test -s "${installers[0]}"
+          mkdir -p release-assets
+          cp "${installers[0]}" release-assets/
+      - name: Validate Mac disk image
+        if: runner.os == 'macOS'
+        run: hdiutil verify release-assets/*.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: release-assets/
+          if-no-files-found: error
+
+  publish-preview:
+    needs: package
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          path: assets
+          merge-multiple: true
+      - name: Verify asset list and publish both installers in a public prerelease
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          version=$(node -p 'require("./package.json").version')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-preview\.[0-9]+$ ]]
+          mac="TRADE-CRM-$version-mac-arm64.dmg"
+          win="TRADE-CRM-$version-win-x64-setup.exe"
+          test -s "assets/$mac"
+          test -s "assets/$win"
+          (cd assets && sha256sum "$mac" "$win" > SHA256SUMS.txt)
+          gh release create "v$version" "assets/$mac" "assets/$win" assets/SHA256SUMS.txt \
+            --target "$GITHUB_SHA" --title "TRADE CRM V2.1 Local Preview $version" \
+            --notes-file PREVIEW-RELEASE-NOTES.md --prerelease

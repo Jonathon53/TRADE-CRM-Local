@@ -1,2 +1,23 @@
-# TRADE-CRM-Local
-TRADE CRM local desktop preview: source and manual macOS / Windows downloads.
+# TRADE CRM V2.1 本地桌面预发布
+
+以 已验收的冷白 / 银灰浅色、原深色 V2.1 HTML 为前端。
+Mac Apple Silicon arm64 使用 DMG；Windows 10/11 x64 使用同一个 NSIS EXE。
+不接共享服务器、不启用 OTA、不含客户资料、不覆盖原仓库。尚未完成真机验证，不用于实际业务。
+
+## 为什么这样发、如何操作、会得到什么
+
+1. 在公开仓库 Jonathon53/TRADE-CRM-Local 的 main 上传本项目文件。Actions 中手动运行 **Build manual desktop preview**。这样 Mac 和 Windows 各在本平台生成安装包，不在 Linux 上冒充原生实测。
+2. 两个平台的静态检查和打包都成功后，工作流会在公开 Releases 发布预览版，附 Mac DMG、Windows x64 EXE 与 SHA256SUMS.txt。GitHub Releases 的源码 ZIP 不是安装包。
+3. 下载对应安装包。macOS 临时签名，未公证；Windows 未正式签名。如果系统或公司策略拦截，不要关闭安全检查，保留提示截图。检查三台/三种系统的手动验收结果后，再决定是否向同事发布。
+
+## 为什么覆盖安装有机会保留记录
+
+安装文件和用户档案分开。保留原桌面工程的 appId、本地档案目录名称 TRADE-CRM-V2.1、前端入口 frontend/index.html、业务存储键 TRADE_CRM_V2_1_CLEAN_PREVIEW_DATA。Windows 安装按用户，明确不删除本地档案。后续更新保持相同安装位置和用户账号，不清空数据；这些是设计约束，不是真机已验证的保证。普通浏览器 HTML、旧 V2.0.2 和此 Electron 应用可能使用不同档案，不能假定会自动迁移。完整备份不同于仅导出客户名单 CSV。
+
+## 真机验收
+
+- 记录当前 macOS 版本、芯片，以及两台 Windows 的版本和架构；分别打开安装后的应用，检查浅色/深色、侧边栏和首次启动，没有用浏览器预览代替。
+- 用假客户做一张 PI，修改一项设置，退出应用并重开，确认都在。导出完整备份并保存到应用安装目录之外。
+- 用下一版覆盖同一安装位置，不先卸载。再次核对客户、PI、设置和备份恢复。未走完整个 A → B 流程之前，不写“已验证无损升级”。
+- 检查订单、普通 PI 和四合一内嵌 PI/报价。对照：商品 USD 400、运费 20、费用 5、折扣 15，预期 USD 410。该版本沿用原前端，已知内嵌单据可能显示 USD 425；不使用真实客户或发出测试单据。
+- 验证断网后的核心页面。此版本沿用原有 CDN 引用，不承诺完全离线。

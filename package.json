@@ -1,0 +1,45 @@
+{
+  "name": "trade-crm-v2-1-desktop",
+  "version": "0.1.1-preview.1",
+  "private": true,
+  "description": "TRADE CRM V2.1 manual desktop preview; use synthetic data until installation and upgrade are verified.",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "check": "node --check desktop/main.cjs && node --check desktop/preload.cjs && node tests/check.mjs && node tests/desktop-check.mjs",
+    "pack:mac": "electron-builder --mac dmg --arm64 --publish never",
+    "pack:win": "electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.6.2",
+    "electron-builder": "26.3.6"
+  },
+  "build": {
+    "appId": "com.tradecrm.desktop",
+    "productName": "TRADE CRM",
+    "asar": true,
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "frontend/**/*",
+      "desktop/**/*",
+      "package.json"
+    ],
+    "mac": {
+      "category": "public.app-category.business",
+      "identity": "-",
+      "artifactName": "TRADE-CRM-${version}-mac-arm64.dmg"
+    },
+    "win": {
+      "artifactName": "TRADE-CRM-${version}-win-x64-setup.exe",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": false,
+      "differentialPackage": false
+    }
+  }
+}
